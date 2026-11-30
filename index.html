@@ -84,7 +84,18 @@ async function load(){
   b.textContent='↻';
 }
 document.getElementById('re').onclick=load;load();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+</script>
+<script>
+/* 更新を確実に届ける：開くたび・戻るたびに新しい版を確かめ、入れ替わったら一度だけ読み込み直す */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var had = !!navigator.serviceWorker.controller, done = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () { if (had && !done) { done = true; location.reload(); } });
+  function check() { navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update().catch(function () {}); }); }
+  window.addEventListener('load', check);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+})();
 </script>
 </body>
 </html>

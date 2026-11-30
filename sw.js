@@ -1,6 +1,12 @@
 // 画面はキャッシュから即表示、価格データ(data.json)は常にネットから取る
 const C = 'pw-v1';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+// 新しい版を確実に取る：ブラウザに残った古いファイルを使わず、毎回サーバーに確かめる
+function fresh(req) {
+  return req.mode === 'navigate'
+    ? fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }))
+    : fetch(req, { cache: 'no-cache' });
+}
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
@@ -13,7 +19,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.endsWith('data.json')) return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    fresh(e.request).then(r => {
       const copy = r.clone();
       caches.open(C).then(c => c.put(e.request, copy));
       return r;
